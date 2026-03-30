@@ -6,15 +6,19 @@ sys.modules['pyaudio'] = pyaudio
 # --- LIBRERÍAS ---
 import speech_recognition as sr
 from conversation import ListaEncadenada
+
+# ¡NUEVO! Importamos el cerebro y su bandeja de entrada
+from transcriber import cola_audios, iniciar_transcriptor 
+
 import threading
 import audioop
 import time
 
 memoria_conversacion = ListaEncadenada()
 escuchando = False  
+transcriptor_iniciado = False # Control para encender el cerebro una sola vez
 
 def obtener_dispositivo_loopback():
-    """Busca el canal de los altavoces, frecuencia y número de canales exactos"""
     p = pyaudio.PyAudio()
     try:
         wasapi_info = p.get_host_api_info_by_type(pyaudio.paWASAPI)
@@ -34,7 +38,7 @@ def obtener_dispositivo_loopback():
     return None, None, None
 
 class MicrofonoSeguro(sr.Microphone):
-    """Clase blindada para manejar micrófonos y audio de Windows (WASAPI) sin crasheos."""
+    """Clase blindada para manejar micrófonos y audio de Windows (WASAPI)."""
     def __init__(self, device_index=None, sample_rate=None, channels=1):
         super().__init__(device_index=device_index, sample_rate=sample_rate)
         self.channels = channels
@@ -44,7 +48,6 @@ class MicrofonoSeguro(sr.Microphone):
         assert self.stream is None, "El audio ya está abierto"
         self.audio = pyaudio.PyAudio()
         try:
-            # Abrimos el canal cumpliendo los caprichos de Windows (Canales exactos)
             self.stream_pyaudio = self.audio.open(
                 input_device_index=self.device_index,
                 channels=self.channels,
@@ -54,17 +57,14 @@ class MicrofonoSeguro(sr.Microphone):
                 input=True
             )
             
-            # Creamos un "puente" para leer el audio y adaptarlo a la Inteligencia Artificial
             class DummyStream:
                 def __init__(self, raw_stream, channels):
                     self.raw_stream = raw_stream
                     self.channels = channels
 
                 def read(self, size):
-                    # exception_on_overflow=False evita que el micrófono explote si hablas muy fuerte
                     data = self.raw_stream.read(size, exception_on_overflow=False)
                     if self.channels > 1:
-                        # Convertimos estéreo a mono al vuelo (0.5 y 0.5 mezcla ambos auriculares)
                         data = audioop.tomono(data, 2, 0.5, 0.5)
                     return data
             
@@ -77,7 +77,6 @@ class MicrofonoSeguro(sr.Microphone):
         return self
 
     def __exit__(self, exc_type, exc_value, traceback):
-        # Apagado seguro sin error de 'NoneType'
         try:
             if self.stream_pyaudio is not None:
                 self.stream_pyaudio.stop_stream()
@@ -93,32 +92,40 @@ def bucle_escucha(nombre_emisor, device_index=None, sample_rate=None, channels=1
     global escuchando
     try:
         r = sr.Recognizer()
-        r.pause_threshold = 1.5 
+        r.pause_threshold = 2.0 
         
-        # Usamos nuestra nueva clase blindada
+        # --- AJUSTE FINO PARA EL CORTE DE PALABRAS ---
+        # Obliga a retener 0.8 segundos extra de audio al final de la frase (por defecto es 0.5)
+        r.non_speaking_duration = 0.8  
+        
         mic = MicrofonoSeguro(device_index=device_index, sample_rate=sample_rate, channels=channels)
 
         with mic as source:
-            print(f"[{nombre_emisor}] Ajustando ruido de fondo...")
-            r.adjust_for_ambient_noise(source)
+            print(f"[{nombre_emisor}] Ajustando umbrales de audio...")
+            
+            # Tratamiento separado: Físico vs Digital
+            if nombre_emisor == "Asesor":
+                # Al micrófono físico sí le ajustamos el ruido del ambiente
+                r.adjust_for_ambient_noise(source)
+            else:
+                # Al audio digital (Cliente) le damos un umbral fijo y bajo
+                # para que no confunda el "silencio digital" con ruido de fondo.
+                r.dynamic_energy_threshold = False
+                r.energy_threshold = 300  
+
             print(f"[{nombre_emisor}] ¡Canal abierto y escuchando!")
 
             while escuchando:
                 try:
                     audio = r.listen(source, timeout=2)
-                    print(f"[{nombre_emisor}] Silencio detectado. Procesando audio...")
+                    print(f"[{nombre_emisor}] Audio capturado. Enviando a la bandeja del Cerebro...")
                     
-                    texto = r.recognize_google(audio, language="es-ES")
-                    print(f"-> {nombre_emisor}: {texto}")
-                    
-                    memoria_conversacion.agregar(nombre_emisor, texto)
+                    cola_audios.put((nombre_emisor, audio))
                     
                 except sr.WaitTimeoutError:
                     pass
-                except sr.UnknownValueError:
-                    pass
-                except sr.RequestError as e:
-                    print(f"[{nombre_emisor}] Error de conexión con Google: {e}")
+                except Exception as e:
+                    print(f"[{nombre_emisor}] Error al capturar: {e}")
         
         print(f"[{nombre_emisor}] Canal cerrado.")
         
@@ -126,28 +133,29 @@ def bucle_escucha(nombre_emisor, device_index=None, sample_rate=None, channels=1
         print(f"\n❌ [{nombre_emisor}] ERROR FATAL AL INICIAR: {e}\n")
 
 def iniciar_asistente():
-    global escuchando
+    global escuchando, transcriptor_iniciado
     if not escuchando:
         memoria_conversacion.vaciar() 
         escuchando = True
         
-        print("Iniciando motores de audio...")
+        # Iniciamos el cerebro en segundo plano una sola vez
+        if not transcriptor_iniciado:
+            iniciar_transcriptor(memoria_conversacion)
+            transcriptor_iniciado = True
+        
+        print("Iniciando motores de audio (Orejas)...")
 
-        # 1. Hilo del USUARIO (Por defecto 1 canal mono)
-        hilo_usuario = threading.Thread(target=bucle_escucha, args=("Asesor", None, None, 1), daemon=True)
-        hilo_usuario.start()
+        hilo_asesor = threading.Thread(target=bucle_escucha, args=("Asesor", None, None, 1), daemon=True)
+        hilo_asesor.start()
 
-        # Pequeña pausa de 1 segundo para evitar que los canales choquen al encender
         time.sleep(1)
 
-        # 2. Hilo del INTERLOCUTOR (Pide los canales que exija el hardware)
         idx_altavoces, tasa_muestreo, canales = obtener_dispositivo_loopback()
         if idx_altavoces is not None:
-            print(f"Loopback encontrado: ID {idx_altavoces} a {tasa_muestreo}Hz con {canales} canales")
-            hilo_interlocutor = threading.Thread(target=bucle_escucha, args=("Cliente", idx_altavoces, tasa_muestreo, canales), daemon=True)
-            hilo_interlocutor.start()
+            hilo_cliente = threading.Thread(target=bucle_escucha, args=("Cliente", idx_altavoces, tasa_muestreo, canales), daemon=True)
+            hilo_cliente.start()
         else:
-            print("ADVERTENCIA: No se encontró el canal del Interlocutor.")
+            print("ADVERTENCIA: No se encontró el canal del Cliente.")
 
 def detener_asistente():
     global escuchando
