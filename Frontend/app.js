@@ -1,91 +1,81 @@
-// Constantes y elementos del DOM
 const API_URL = 'http://127.0.0.1:8000/api';
+const WS_URL = 'ws://127.0.0.1:8000/ws';
+
 const btnIniciar = document.getElementById('btn-iniciar');
 const btnDetener = document.getElementById('btn-detener');
 const chatContenedor = document.getElementById('chat-contenedor');
 const estadoIndicador = document.getElementById('estado-indicador');
 
-let intervaloHistorial = null;
+let socket = null;
 
-// Función para iniciar el asistente
+// 1. ABRIMOS LA TUBERÍA APENAS CARGA LA PÁGINA
+console.log("Intentando conectar al WebSocket...");
+conectarWebSocket();
+
+function conectarWebSocket() {
+    socket = new WebSocket(WS_URL);
+    
+    socket.onopen = () => {
+        console.log("✅ ¡Conexión en tiempo real establecida con éxito!");
+    };
+
+    socket.onmessage = (evento) => {
+        console.log("📩 ¡Llegó un mensaje del Python! ->", evento.data);
+        const nodo = JSON.parse(evento.data);
+        renderizarMensajeUnico(nodo);
+    };
+
+    socket.onerror = (error) => {
+        console.error("❌ Error en el WebSocket:", error);
+    };
+
+    socket.onclose = () => {
+        console.log("⚠️ Conexión en tiempo real cerrada.");
+    };
+}
+
+// 2. LÓGICA DE LOS BOTONES
 btnIniciar.addEventListener('click', async () => {
+    console.log("Botón INICIAR presionado");
     try {
         const respuesta = await fetch(`${API_URL}/iniciar`, { method: 'POST' });
         if (respuesta.ok) {
-            // Actualizar Interfaz
             btnIniciar.disabled = true;
             btnDetener.disabled = false;
             estadoIndicador.textContent = 'Escuchando...';
             estadoIndicador.className = 'estado escuchando';
-            
-            // Limpiar chat anterior
             chatContenedor.innerHTML = '<div class="mensaje-sistema">Nueva sesión iniciada. Escuchando...</div>';
-
-            // Iniciar ciclo de consulta de historial (cada 2.5 segundos)
-            intervaloHistorial = setInterval(obtenerHistorial, 2500);
         }
     } catch (error) {
-        console.error("Error al iniciar:", error);
-        alert("No se pudo conectar con el servidor Backend. ¿Está encendido?");
+        console.error("Error al iniciar el asistente:", error);
     }
 });
 
-// Función para detener el asistente
 btnDetener.addEventListener('click', async () => {
     try {
         const respuesta = await fetch(`${API_URL}/detener`, { method: 'POST' });
         if (respuesta.ok) {
-            // Actualizar Interfaz
             btnIniciar.disabled = false;
             btnDetener.disabled = true;
             estadoIndicador.textContent = 'Apagado';
             estadoIndicador.className = 'estado apagado';
-            
-            // Detener el ciclo de consultas
-            clearInterval(intervaloHistorial);
-            
-            // Hacemos una última consulta para asegurar que no se quedó nada por fuera
-            obtenerHistorial();
         }
     } catch (error) {
         console.error("Error al detener:", error);
     }
 });
 
-// Función para pedirle la lista encadenada al Backend
-async function obtenerHistorial() {
-    try {
-        const respuesta = await fetch(`${API_URL}/historial`);
-        const resultado = await respuesta.json();
-        
-        if (resultado.status === 'success') {
-            renderizarChat(resultado.data);
-        }
-    } catch (error) {
-        console.error("Error al obtener historial:", error);
-    }
-}
-
-// Función para dibujar los mensajes en pantalla
-function renderizarChat(historial) {
-    if (historial.length === 0) return;
-
-    chatContenedor.innerHTML = ''; 
-
-    historial.forEach(nodo => {
-        const divBurbuja = document.createElement('div');
-        
-        // CAMBIO AQUÍ: Ahora comparamos con 'asesor'
-        const claseEmisor = nodo.emisor.toLowerCase() === 'asesor' ? 'asesor' : 'cliente';
-        
-        divBurbuja.className = `burbuja ${claseEmisor}`;
-        divBurbuja.innerHTML = `
-            <span class="emisor">${nodo.emisor}</span>
-            <p>${nodo.texto}</p>
-        `;
-        
-        chatContenedor.appendChild(divBurbuja);
-    });
-
+// 3. FUNCIÓN DE DIBUJO
+function renderizarMensajeUnico(nodo) {
+    const divBurbuja = document.createElement('div');
+    const claseEmisor = nodo.emisor.toLowerCase() === 'asesor' ? 'asesor' : 'cliente';
+    
+    divBurbuja.className = `burbuja ${claseEmisor}`;
+    divBurbuja.innerHTML = `
+        <span class="emisor">${nodo.emisor}</span>
+        <p>${nodo.texto}</p>
+    `;
+    
+    chatContenedor.appendChild(divBurbuja);
     chatContenedor.scrollTop = chatContenedor.scrollHeight;
 }

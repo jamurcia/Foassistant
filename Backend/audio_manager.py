@@ -92,7 +92,7 @@ def bucle_escucha(nombre_emisor, device_index=None, sample_rate=None, channels=1
     global escuchando
     try:
         r = sr.Recognizer()
-        r.pause_threshold = 2.0 
+        r.pause_threshold = 0.8 
         
         # --- AJUSTE FINO PARA EL CORTE DE PALABRAS ---
         # Obliga a retener 0.8 segundos extra de audio al final de la frase (por defecto es 0.5)
