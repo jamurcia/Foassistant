@@ -1,6 +1,6 @@
 class Nodo:
     def __init__(self, emisor, texto):
-        self.emisor = emisor  # Puede ser "Usuario" o "Interlocutor"
+        self.emisor = emisor  # Puede ser "Asesor" o "Cliente"
         self.texto = texto
         self.siguiente = None
 
