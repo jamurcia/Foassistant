@@ -2,8 +2,11 @@ from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 import asyncio
 
-# Importamos las funciones y la memoria
+# 1. Importamos la lógica del asistente de voz
 from audio_manager import iniciar_asistente, detener_asistente, memoria_conversacion
+
+# 2. Importamos nuestra nueva "mini-aplicación" de usuarios
+from user_routes import router as rutas_usuarios
 
 app = FastAPI(title="API del Asistente BPO")
 
@@ -15,19 +18,20 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# --- RUTAS DE CONTROL (Botones) ---
+# 3. ENCHUFAMOS LAS RUTAS DE USUARIOS AL MAIN
+app.include_router(rutas_usuarios)
 
-@app.post("/api/iniciar")
+# --- RUTAS DEL ASISTENTE DE VOZ ---
+
+@app.post("/api/iniciar", tags=["Asistente"])
 def iniciar():
     iniciar_asistente()
     return {"status": "success", "mensaje": "El asistente ha comenzado a escuchar."}
 
-@app.post("/api/detener")
+@app.post("/api/detener", tags=["Asistente"])
 def detener():
     detener_asistente()
     return {"status": "success", "mensaje": "El asistente se ha detenido."}
-
-# --- NUEVA RUTA EN TIEMPO REAL (WebSocket) ---
 
 @app.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket):
@@ -36,26 +40,22 @@ async def websocket_endpoint(websocket: WebSocket):
     
     try:
         while True:
-            # Si se vació la memoria (al darle a Iniciar), reseteamos el seguimiento
             if memoria_conversacion.cabeza is None:
                 ultimo_nodo_enviado = None
             
             nodo_actual = memoria_conversacion.cabeza
             
-            # Avanzamos rápido en la lista hasta llegar al último mensaje que enviamos
             if ultimo_nodo_enviado is not None:
                 nodo_actual = ultimo_nodo_enviado.siguiente
             
-            # Si hay mensajes nuevos, los "empujamos" al navegador inmediatamente
             while nodo_actual is not None:
                 await websocket.send_json({
                     "emisor": nodo_actual.emisor,
                     "texto": nodo_actual.texto
                 })
-                ultimo_nodo_enviado = nodo_actual  # Marcamos como enviado
+                ultimo_nodo_enviado = nodo_actual
                 nodo_actual = nodo_actual.siguiente
             
-            # Descansamos 0.1 segundos (100 milisegundos) para no saturar la computadora
             await asyncio.sleep(0.1)
             
     except WebSocketDisconnect:
