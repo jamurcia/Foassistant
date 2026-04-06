@@ -1,140 +1,186 @@
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+/* --- VARIABLES DE DISEÑO BPO --- */
+:root {
+    --color-fondo: #f4f7f6;
+    --color-primario: #0056b3;
+    --color-secundario: #6c757d;
+    --color-peligro: #dc3545;
+    --color-asesor: #e3f2fd;
+    --color-cliente: #f8f9fa;
+    --texto-oscuro: #333;
 }
 
 body {
-    background-color: #f0f2f5;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: var(--color-fondo);
+    margin: 0;
+    padding: 0;
     display: flex;
     justify-content: center;
     align-items: center;
-    height: 100vh;
+    min-height: 100vh;
 }
 
-.contenedor-principal {
+/* --- VISTA LOGIN --- */
+.contenedor-login {
     width: 100%;
-    max-width: 600px;
+    display: flex;
+    justify-content: center;
+}
+
+.tarjeta-login {
     background: white;
-    border-radius: 12px;
-    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
-    display: flex;
-    flex-direction: column;
-    height: 85vh;
-}
-
-header {
-    padding: 20px;
-    border-bottom: 1px solid #e0e0e0;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    background-color: #ffffff;
-    border-radius: 12px 12px 0 0;
-}
-
-h1 {
-    font-size: 1.2rem;
-    color: #333;
-}
-
-.estado {
-    padding: 5px 12px;
-    border-radius: 20px;
-    font-size: 0.85rem;
-    font-weight: bold;
-    color: white;
-}
-
-.estado.apagado { background-color: #6c757d; }
-.estado.escuchando {
-    background-color: #dc3545;
-    animation: pulsar 1.5s infinite;
-}
-
-@keyframes pulsar {
-    0% { opacity: 1; }
-    50% { opacity: 0.6; }
-    100% { opacity: 1; }
-}
-
-.chat-contenedor {
-    flex-grow: 1;
-    padding: 20px;
-    overflow-y: auto;
-    display: flex;
-    flex-direction: column;
-    gap: 15px;
-    background-color: #e5ddd5; /* Color estilo WhatsApp */
-}
-
-.mensaje-sistema {
-    text-align: center;
-    color: #666;
-    font-size: 0.9rem;
-    margin-bottom: 10px;
-}
-
-.burbuja {
-    max-width: 80%;
-    padding: 12px 16px;
-    border-radius: 15px;
-    position: relative;
-    line-height: 1.4;
-}
-
-/* Estilos para el usuario */
-/* Estilos para el Asesor (Antes usuario) */
-.burbuja.asesor {
-    align-self: flex-end;
-    background-color: #dcf8c6;
-    border-bottom-right-radius: 5px;
-}
-
-/* Estilos para el Cliente (Antes interlocutor) */
-.burbuja.cliente {
-    align-self: flex-start;
-    background-color: #ffffff;
-    border-bottom-left-radius: 5px;
-}
-
-.emisor {
-    font-size: 0.75rem;
-    font-weight: bold;
-    color: #555;
-    margin-bottom: 4px;
-    display: block;
-}
-
-.controles {
-    padding: 20px;
-    background-color: white;
-    border-top: 1px solid #e0e0e0;
-    border-radius: 0 0 12px 12px;
-    display: flex;
-    gap: 10px;
-}
-
-.btn {
-    flex: 1;
-    padding: 12px;
-    border: none;
+    padding: 2rem;
     border-radius: 8px;
-    font-size: 1rem;
-    font-weight: bold;
-    cursor: pointer;
-    color: white;
-    transition: opacity 0.2s;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    width: 350px;
+    text-align: center;
 }
 
-.btn:disabled {
+.tarjeta-login h2 {
+    color: var(--texto-oscuro);
+    margin-bottom: 1.5rem;
+}
+
+.tarjeta-login input {
+    width: 100%;
+    padding: 10px;
+    margin-bottom: 1rem;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    box-sizing: border-box; /* Evita que el input se salga del div */
+}
+
+.error-msg {
+    color: var(--color-peligro);
+    font-size: 0.9rem;
+    margin-top: 1rem;
+}
+
+/* --- BOTONES --- */
+button {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-weight: bold;
+    transition: background 0.3s;
+}
+
+button:disabled {
     opacity: 0.5;
     cursor: not-allowed;
 }
 
-.btn-verde { background-color: #28a745; }
-.btn-verde:hover:not(:disabled) { background-color: #218838; }
+.btn-primario { background: var(--color-primario); color: white; width: 100%; }
+.btn-primario:hover:not(:disabled) { background: #004494; }
 
-.btn-rojo { background-color: #dc3545; }
-.btn-rojo:hover:not(:disabled) { background-color: #c82333; }
+.btn-secundario { background: var(--color-secundario); color: white; }
+.btn-secundario:hover:not(:disabled) { background: #5a6268; }
+
+.btn-peligro { background: var(--color-peligro); color: white; }
+.btn-peligro:hover { background: #c82333; }
+
+/* --- VISTA PANEL DE TRABAJO --- */
+.contenedor-panel {
+    width: 90%;
+    max-width: 900px;
+    height: 90vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: white;
+    padding: 1rem 2rem;
+    border-radius: 8px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+    margin-bottom: 1rem;
+}
+
+.panel-header h1 {
+    margin: 0;
+    font-size: 1.2rem;
+    color: var(--texto-oscuro);
+}
+
+#info-usuario {
+    font-weight: normal;
+    color: var(--color-secundario);
+}
+
+.controles {
+    background: white;
+    padding: 1rem;
+    border-radius: 8px;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 1rem;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+}
+
+.controles button { width: auto; }
+
+.estado {
+    padding: 5px 10px;
+    border-radius: 4px;
+    font-weight: bold;
+    font-size: 0.9rem;
+}
+.estado.apagado { background: #ffeeba; color: #856404; }
+.estado.escuchando { background: #d4edda; color: #155724; }
+
+/* --- EL CHAT (La Conversación) --- */
+.chat {
+    background: white;
+    flex-grow: 1; /* Toma todo el espacio restante verticalmente */
+    border-radius: 8px;
+    padding: 1.5rem;
+    overflow-y: auto; /* Permite hacer scroll cuando hay muchos mensajes */
+    box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.mensaje-sistema {
+    text-align: center;
+    color: #adb5bd;
+    font-style: italic;
+    width: 100%;
+}
+
+/* Burbujas de chat */
+.burbuja {
+    max-width: 70%;
+    padding: 10px 15px;
+    border-radius: 8px;
+    position: relative;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+}
+
+.burbuja p { margin: 5px 0 0 0; }
+
+.burbuja .emisor {
+    font-size: 0.8rem;
+    font-weight: bold;
+    color: #495057;
+    text-transform: uppercase;
+}
+
+/* Asesor (Derecha, color azul claro) */
+.burbuja.asesor {
+    align-self: flex-end;
+    background-color: var(--color-asesor);
+    border-bottom-right-radius: 0;
+}
+
+/* Cliente (Izquierda, color gris claro) */
+.burbuja.cliente {
+    align-self: flex-start;
+    background-color: var(--color-cliente);
+    border-bottom-left-radius: 0;
+}

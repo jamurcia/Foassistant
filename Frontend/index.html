@@ -3,26 +3,39 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FO Assistant</title>
-    <link rel="stylesheet" href="style.css">
+    <title>Asistente BPO - Seguridad</title>
+    <link rel="stylesheet" href="style.css"> 
 </head>
 <body>
-    <div class="contenedor-principal">
-        <header>
-            <h1>Asistente de Voz</h1>
-            <div id="estado-indicador" class="estado apagado">Apagado</div>
-        </header>
-
-        <main class="chat-contenedor" id="chat-contenedor">
-            <div class="mensaje-sistema">Esperando para iniciar la conversación...</div>
-        </main>
-
-        <div class="controles">
-            <button id="btn-iniciar" class="btn btn-verde">Iniciar Asistente</button>
-            <button id="btn-detener" class="btn btn-rojo" disabled>Detener Asistente</button>
+    <div id="vista-login" class="contenedor-login">
+        <div class="tarjeta-login">
+            <h2>Acceso BPO Seguro</h2>
+            <form id="form-login">
+                <input type="email" id="login-correo" placeholder="Correo corporativo" required>
+                <input type="password" id="login-password" placeholder="Contraseña" required>
+                <button type="submit" class="btn-primario">Iniciar Sesión</button>
+                <div id="login-error" class="error-msg" style="display: none;"></div>
+            </form>
         </div>
     </div>
-    <!-- comentario de  pruebaen el index -->
+
+    <div id="vista-panel" style="display: none;" class="contenedor-panel">
+        <header class="panel-header">
+            <h1>Panel de Control FO <span id="info-usuario"></span></h1>
+            <button id="btn-cerrar-sesion" class="btn-peligro">Cerrar Sesión</button>
+        </header>
+
+        <div class="controles">
+            <button id="btn-iniciar" class="btn-primario">Iniciar Captura</button>
+            <button id="btn-detener" class="btn-secundario" disabled>Detener Captura</button>
+            <span id="estado-indicador" class="estado apagado">Sistema Apagado</span>
+        </div>
+        
+        <div id="chat-contenedor" class="chat">
+            <div class="mensaje-sistema">Esperando conexión cifrada...</div>
+        </div>
+    </div>
+
     <script src="app.js"></script>
 </body>
 </html>

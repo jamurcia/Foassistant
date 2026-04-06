@@ -1,6 +1,14 @@
 const API_URL = 'http://127.0.0.1:8000/api';
 const WS_URL = 'ws://127.0.0.1:8000/ws';
 
+// Elementos del DOM
+const vistaLogin = document.getElementById('vista-login');
+const vistaPanel = document.getElementById('vista-panel');
+const formLogin = document.getElementById('form-login');
+const infoUsuario = document.getElementById('info-usuario');
+const loginError = document.getElementById('login-error');
+const btnCerrarSesion = document.getElementById('btn-cerrar-sesion');
+
 const btnIniciar = document.getElementById('btn-iniciar');
 const btnDetener = document.getElementById('btn-detener');
 const chatContenedor = document.getElementById('chat-contenedor');
@@ -8,52 +16,111 @@ const estadoIndicador = document.getElementById('estado-indicador');
 
 let socket = null;
 
-// 1. ABRIMOS LA TUBERÍA APENAS CARGA LA PÁGINA
-console.log("Intentando conectar al WebSocket...");
-conectarWebSocket();
+// --- 1. ARRANQUE DEL SISTEMA ---
+// Al cargar, verificamos si ya hay un token válido
+document.addEventListener("DOMContentLoaded", async () => {
+    const token = localStorage.getItem("bpo_token");
+    if (token) {
+        await validarSesion(token);
+    }
+});
 
-function conectarWebSocket() {
-    socket = new WebSocket(WS_URL);
-    
-    socket.onopen = () => {
-        console.log("✅ ¡Conexión en tiempo real establecida con éxito!");
-    };
+// --- 2. LÓGICA DE AUTENTICACIÓN ---
+formLogin.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const correo = document.getElementById('login-correo').value;
+    const password = document.getElementById('login-password').value;
 
-    socket.onmessage = (evento) => {
-        console.log("📩 ¡Llegó un mensaje del Python! ->", evento.data);
-        const nodo = JSON.parse(evento.data);
-        renderizarMensajeUnico(nodo);
-    };
+    try {
+        const respuesta = await fetch(`${API_URL}/usuarios/login`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ correo, password })
+        });
 
-    socket.onerror = (error) => {
-        console.error("❌ Error en el WebSocket:", error);
-    };
+        const data = await respuesta.json();
 
-    socket.onclose = () => {
-        console.log("⚠️ Conexión en tiempo real cerrada.");
-    };
+        if (respuesta.ok && data.status === "success") {
+            // ¡Guardamos el carnet en la memoria del navegador!
+            localStorage.setItem("bpo_token", data.token);
+            mostrarPanelWork(data.usuario);
+        } else {
+            loginError.textContent = data.mensaje;
+            loginError.style.display = "block";
+        }
+    } catch (error) {
+        console.error("Error de red en login", error);
+    }
+});
+
+btnCerrarSesion.addEventListener('click', () => {
+    localStorage.removeItem("bpo_token");
+    window.location.reload(); // Recargamos para limpiar toda la memoria
+});
+
+async function validarSesion(token) {
+    try {
+        // Usamos la ruta GET que creamos para ver si el usuario sigue Activo
+        const respuesta = await fetch(`${API_URL}/usuarios/perfil`, {
+            headers: { 'Authorization': `Bearer ${token}` }
+        });
+
+        const data = await respuesta.json();
+
+        if (respuesta.ok && data.status === "success") {
+            mostrarPanelWork(data.usuario);
+        } else {
+            // El token expiró o lo desactivaron
+            localStorage.removeItem("bpo_token");
+        }
+    } catch (error) {
+        console.error("Error validando sesión", error);
+    }
 }
 
-// 2. LÓGICA DE LOS BOTONES
+function mostrarPanelWork(usuario) {
+    vistaLogin.style.display = "none";
+    vistaPanel.style.display = "block";
+    infoUsuario.textContent = `| ${usuario.rol}: ${usuario.nombre}`;
+}
+
+// --- 3. LÓGICA DEL ASISTENTE (Asegurada) ---
+
 btnIniciar.addEventListener('click', async () => {
-    console.log("Botón INICIAR presionado");
+    const token = localStorage.getItem("bpo_token");
     try {
-        const respuesta = await fetch(`${API_URL}/iniciar`, { method: 'POST' });
+        // ¡AGREGAMOS EL CANDADO AQUÍ!
+        const respuesta = await fetch(`${API_URL}/iniciar`, { 
+            method: 'POST',
+            headers: { 'Authorization': `Bearer ${token}` } 
+        });
+        
         if (respuesta.ok) {
             btnIniciar.disabled = true;
             btnDetener.disabled = false;
             estadoIndicador.textContent = 'Escuchando...';
             estadoIndicador.className = 'estado escuchando';
-            chatContenedor.innerHTML = '<div class="mensaje-sistema">Nueva sesión iniciada. Escuchando...</div>';
+            chatContenedor.innerHTML = '<div class="mensaje-sistema">Escuchando canales...</div>';
+            
+            if (!socket || socket.readyState !== WebSocket.OPEN) {
+                conectarWebSocket();
+            }
+        } else if (respuesta.status === 401) {
+            alert("Tu sesión ha expirado.");
+            btnCerrarSesion.click();
         }
     } catch (error) {
-        console.error("Error al iniciar el asistente:", error);
+        console.error("Error:", error);
     }
 });
 
 btnDetener.addEventListener('click', async () => {
+    const token = localStorage.getItem("bpo_token");
     try {
-        const respuesta = await fetch(`${API_URL}/detener`, { method: 'POST' });
+        const respuesta = await fetch(`${API_URL}/detener`, { 
+            method: 'POST',
+            headers: { 'Authorization': `Bearer ${token}` } 
+        });
         if (respuesta.ok) {
             btnIniciar.disabled = false;
             btnDetener.disabled = true;
@@ -65,17 +132,40 @@ btnDetener.addEventListener('click', async () => {
     }
 });
 
-// 3. FUNCIÓN DE DIBUJO
+// La función conectarWebSocket() y renderizarMensajeUnico() quedan exactamente igual...
+
+function conectarWebSocket() {
+    socket = new WebSocket(WS_URL);
+    
+    socket.onopen = () => {
+        console.log("Tubería abierta. Enviando credenciales de seguridad...");
+        
+        // ¡EL HANDSHAKE! Apenas nos abren la puerta, lanzamos el token
+        const token = localStorage.getItem("bpo_token");
+        socket.send(JSON.stringify({ token: token }));
+    };
+
+    socket.onmessage = (evento) => {
+        const nodo = JSON.parse(evento.data);
+        renderizarMensajeUnico(nodo);
+    };
+
+    socket.onclose = (evento) => {
+        // Si el backend nos echó por el código 1008 (Violación de política)
+        if (evento.code === 1008) {
+            console.error("⚠️ Conexión rechazada: Credenciales inválidas o expiradas.");
+            alert("Tu sesión en tiempo real ha sido rechazada por seguridad.");
+        } else {
+            console.log("Conexión en tiempo real cerrada.");
+        }
+    };
+}
+
 function renderizarMensajeUnico(nodo) {
     const divBurbuja = document.createElement('div');
     const claseEmisor = nodo.emisor.toLowerCase() === 'asesor' ? 'asesor' : 'cliente';
-    
     divBurbuja.className = `burbuja ${claseEmisor}`;
-    divBurbuja.innerHTML = `
-        <span class="emisor">${nodo.emisor}</span>
-        <p>${nodo.texto}</p>
-    `;
-    
+    divBurbuja.innerHTML = `<span class="emisor">${nodo.emisor}</span><p>${nodo.texto}</p>`;
     chatContenedor.appendChild(divBurbuja);
     chatContenedor.scrollTop = chatContenedor.scrollHeight;
 }

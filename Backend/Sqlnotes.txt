@@ -1,0 +1,17 @@
+-- Creamos la base de datos (puedes cambiarle el nombre si prefieres)
+CREATE DATABASE IF NOT EXISTS foassistant_db;
+USE foassistant_db;
+
+-- Creamos la tabla de usuarios
+CREATE TABLE usuarios (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(100) NOT NULL,
+    correo VARCHAR(150) NOT NULL UNIQUE,
+    password_hash VARCHAR(255) NOT NULL,
+    rol ENUM('Agente', 'Supervisor', 'Administrador') NOT NULL DEFAULT 'Agente',
+    fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+ALTER TABLE usuarios 
+ADD COLUMN estado ENUM('Activo', 'Inactivo') NOT NULL DEFAULT 'Activo' 
+AFTER rol;
