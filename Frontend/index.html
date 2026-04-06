@@ -19,20 +19,57 @@
         </div>
     </div>
 
-    <div id="vista-panel" style="display: none;" class="contenedor-panel">
-        <header class="panel-header">
-            <h1>Panel de Control FO <span id="info-usuario"></span></h1>
-            <button id="btn-cerrar-sesion" class="btn-peligro">Cerrar Sesión</button>
+    <div id="vista-panel" style="display: none;" class="layout-app">
+        
+        <header class="top-bar">
+            <div class="top-bar-left">
+                <div class="logo-placeholder">BPO SECURE</div>
+            </div>
+            <div class="top-bar-right">
+                <span id="info-usuario">Cargando...</span>
+                <button id="btn-cerrar-sesion" class="btn-icono" title="Cerrar Sesión">
+                    <svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2" fill="none">
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                        <polyline points="16 17 21 12 16 7"></polyline>
+                        <line x1="21" y1="12" x2="9" y2="12"></line>
+                    </svg>
+                </button>
+            </div>
         </header>
 
-        <div class="controles">
-            <button id="btn-iniciar" class="btn-primario">Iniciar Captura</button>
-            <button id="btn-detener" class="btn-secundario" disabled>Detener Captura</button>
-            <span id="estado-indicador" class="estado apagado">Sistema Apagado</span>
-        </div>
-        
-        <div id="chat-contenedor" class="chat">
-            <div class="mensaje-sistema">Esperando conexión cifrada...</div>
+        <div class="layout-body">
+            <aside class="sidebar">
+                <nav>
+                    <button class="nav-btn activo" id="nav-asistente" data-target="modulo-asistente">🎙️ Asistente</button>
+                    <button class="nav-btn" id="nav-dashboard" data-target="modulo-dashboard" style="display: none;">📊 Dashboard</button>
+                    <button class="nav-btn" id="nav-admin" data-target="modulo-admin" style="display: none;">⚙️ Administración</button>
+                </nav>
+            </aside>
+
+            <main class="content-area">
+                
+                <section id="modulo-asistente" class="modulo activo">
+                    <div class="controles">
+                        <button id="btn-iniciar" class="btn-primario">Iniciar Captura</button>
+                        <button id="btn-detener" class="btn-secundario" disabled>Detener Captura</button>
+                        <span id="estado-indicador" class="estado apagado">Sistema Apagado</span>
+                    </div>
+                    <div id="chat-contenedor" class="chat">
+                        <div class="mensaje-sistema">Esperando conexión cifrada...</div>
+                    </div>
+                </section>
+
+                <section id="modulo-dashboard" class="modulo" style="display: none;">
+                    <h2>Dashboard de Supervisor</h2>
+                    <p>Aquí irán las métricas en tiempo real.</p>
+                </section>
+
+                <section id="modulo-admin" class="modulo" style="display: none;">
+                    <h2>Gestión de Usuarios</h2>
+                    <p>Aquí construiremos la tabla para crear/editar usuarios.</p>
+                </section>
+
+            </main>
         </div>
     </div>
 

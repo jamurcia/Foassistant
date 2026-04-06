@@ -1,11 +1,10 @@
-/* --- VARIABLES DE DISEÑO BPO --- */
+/* --- VARIABLES DE DISEÑO --- */
 :root {
     --color-fondo: #f4f7f6;
-    --color-primario: #0056b3;
+    --color-primario: #0000D0; /* Tu azul exigido */
     --color-secundario: #6c757d;
     --color-peligro: #dc3545;
-    --color-asesor: #e3f2fd;
-    --color-cliente: #f8f9fa;
+    --color-sidebar: #2c3e50;
     --texto-oscuro: #333;
 }
 
@@ -14,173 +13,106 @@ body {
     background-color: var(--color-fondo);
     margin: 0;
     padding: 0;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    min-height: 100vh;
-}
-
-/* --- VISTA LOGIN --- */
-.contenedor-login {
-    width: 100%;
-    display: flex;
-    justify-content: center;
-}
-
-.tarjeta-login {
-    background: white;
-    padding: 2rem;
-    border-radius: 8px;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-    width: 350px;
-    text-align: center;
-}
-
-.tarjeta-login h2 {
-    color: var(--texto-oscuro);
-    margin-bottom: 1.5rem;
-}
-
-.tarjeta-login input {
-    width: 100%;
-    padding: 10px;
-    margin-bottom: 1rem;
-    border: 1px solid #ccc;
-    border-radius: 4px;
-    box-sizing: border-box; /* Evita que el input se salga del div */
-}
-
-.error-msg {
-    color: var(--color-peligro);
-    font-size: 0.9rem;
-    margin-top: 1rem;
-}
-
-/* --- BOTONES --- */
-button {
-    padding: 10px 20px;
-    border: none;
-    border-radius: 4px;
-    cursor: pointer;
-    font-weight: bold;
-    transition: background 0.3s;
-}
-
-button:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-}
-
-.btn-primario { background: var(--color-primario); color: white; width: 100%; }
-.btn-primario:hover:not(:disabled) { background: #004494; }
-
-.btn-secundario { background: var(--color-secundario); color: white; }
-.btn-secundario:hover:not(:disabled) { background: #5a6268; }
-
-.btn-peligro { background: var(--color-peligro); color: white; }
-.btn-peligro:hover { background: #c82333; }
-
-/* --- VISTA PANEL DE TRABAJO --- */
-.contenedor-panel {
-    width: 90%;
-    max-width: 900px;
-    height: 90vh;
+    height: 100vh; /* Ocupa toda la pantalla siempre */
     display: flex;
     flex-direction: column;
 }
 
-.panel-header {
+/* --- LOGIN (Se mantiene igual, ajustamos para centrar) --- */
+.contenedor-login {
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+.tarjeta-login { /* ... Mismos estilos de antes ... */ 
+    background: white; padding: 2rem; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); width: 350px; text-align: center;
+}
+.tarjeta-login input { width: 100%; padding: 10px; margin-bottom: 1rem; box-sizing: border-box; }
+.error-msg { color: var(--color-peligro); font-size: 0.9rem; margin-top: 1rem; }
+
+/* --- APLICACIÓN PRINCIPAL (LAYOUT) --- */
+.layout-app {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    width: 100%;
+}
+
+/* TOP BAR */
+.top-bar {
+    background-color: var(--color-primario);
+    color: white;
+    height: 60px;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    background: white;
-    padding: 1rem 2rem;
-    border-radius: 8px;
-    box-shadow: 0 2px 5px rgba(0,0,0,0.05);
-    margin-bottom: 1rem;
+    padding: 0 20px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+    z-index: 10;
 }
 
-.panel-header h1 {
-    margin: 0;
-    font-size: 1.2rem;
-    color: var(--texto-oscuro);
-}
+.logo-placeholder { font-weight: bold; font-size: 1.2rem; letter-spacing: 1px; }
 
-#info-usuario {
-    font-weight: normal;
-    color: var(--color-secundario);
-}
+.top-bar-right { display: flex; align-items: center; gap: 15px; font-weight: 500; }
 
-.controles {
-    background: white;
-    padding: 1rem;
-    border-radius: 8px;
+.btn-icono {
+    background: none; border: none; color: white; cursor: pointer; padding: 5px; transition: transform 0.2s;
+}
+.btn-icono:hover { transform: scale(1.1); color: #ffcccb; }
+
+/* CUERPO CENTRAL (Sidebar + Main) */
+.layout-body {
     display: flex;
-    gap: 10px;
-    align-items: center;
-    margin-bottom: 1rem;
-    box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+    flex: 1; /* Toma el resto de la pantalla debajo del header */
+    overflow: hidden;
 }
 
-.controles button { width: auto; }
-
-.estado {
-    padding: 5px 10px;
-    border-radius: 4px;
-    font-weight: bold;
-    font-size: 0.9rem;
+/* SIDEBAR */
+.sidebar {
+    width: 250px;
+    background-color: var(--color-sidebar);
+    color: white;
+    padding-top: 20px;
 }
+
+.sidebar nav { display: flex; flex-direction: column; }
+
+.nav-btn {
+    background: transparent; color: #adb5bd; border: none; padding: 15px 20px; text-align: left; font-size: 1rem; cursor: pointer; transition: 0.3s;
+}
+.nav-btn:hover { background: rgba(255,255,255,0.1); color: white; }
+.nav-btn.activo { background: #1a252f; color: white; border-left: 4px solid var(--color-primario); }
+
+/* ÁREA DE CONTENIDO */
+.content-area {
+    flex: 1;
+    padding: 20px;
+    overflow-y: auto;
+    background-color: var(--color-fondo);
+}
+
+.modulo {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+/* --- BOTONES Y CHAT (Mismos de antes) --- */
+button { border-radius: 4px; cursor: pointer; font-weight: bold; }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-primario { background: var(--color-primario); color: white; padding: 10px 20px; border: none;}
+.btn-secundario { background: var(--color-secundario); color: white; padding: 10px 20px; border: none;}
+
+.controles { background: white; padding: 1rem; border-radius: 8px; display: flex; gap: 10px; align-items: center; margin-bottom: 1rem; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+.estado { padding: 5px 10px; border-radius: 4px; font-weight: bold; font-size: 0.9rem; }
 .estado.apagado { background: #ffeeba; color: #856404; }
 .estado.escuchando { background: #d4edda; color: #155724; }
 
-/* --- EL CHAT (La Conversación) --- */
-.chat {
-    background: white;
-    flex-grow: 1; /* Toma todo el espacio restante verticalmente */
-    border-radius: 8px;
-    padding: 1.5rem;
-    overflow-y: auto; /* Permite hacer scroll cuando hay muchos mensajes */
-    box-shadow: 0 2px 5px rgba(0,0,0,0.05);
-    display: flex;
-    flex-direction: column;
-    gap: 15px;
-}
-
-.mensaje-sistema {
-    text-align: center;
-    color: #adb5bd;
-    font-style: italic;
-    width: 100%;
-}
-
-/* Burbujas de chat */
-.burbuja {
-    max-width: 70%;
-    padding: 10px 15px;
-    border-radius: 8px;
-    position: relative;
-    box-shadow: 0 1px 2px rgba(0,0,0,0.1);
-}
-
+.chat { background: white; flex: 1; border-radius: 8px; padding: 1.5rem; overflow-y: auto; display: flex; flex-direction: column; gap: 15px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+.burbuja { max-width: 70%; padding: 10px 15px; border-radius: 8px; box-shadow: 0 1px 2px rgba(0,0,0,0.1); }
 .burbuja p { margin: 5px 0 0 0; }
-
-.burbuja .emisor {
-    font-size: 0.8rem;
-    font-weight: bold;
-    color: #495057;
-    text-transform: uppercase;
-}
-
-/* Asesor (Derecha, color azul claro) */
-.burbuja.asesor {
-    align-self: flex-end;
-    background-color: var(--color-asesor);
-    border-bottom-right-radius: 0;
-}
-
-/* Cliente (Izquierda, color gris claro) */
-.burbuja.cliente {
-    align-self: flex-start;
-    background-color: var(--color-cliente);
-    border-bottom-left-radius: 0;
-}
+.burbuja .emisor { font-size: 0.8rem; font-weight: bold; color: #495057; text-transform: uppercase; }
+.burbuja.asesor { align-self: flex-end; background-color: #e3f2fd; border-bottom-right-radius: 0; }
+.burbuja.cliente { align-self: flex-start; background-color: #f8f9fa; border-bottom-left-radius: 0; }
+.mensaje-sistema { text-align: center; color: #adb5bd; font-style: italic; width: 100%; }

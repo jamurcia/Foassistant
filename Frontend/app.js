@@ -13,6 +13,10 @@ const btnIniciar = document.getElementById('btn-iniciar');
 const btnDetener = document.getElementById('btn-detener');
 const chatContenedor = document.getElementById('chat-contenedor');
 const estadoIndicador = document.getElementById('estado-indicador');
+const navBtns = document.querySelectorAll('.nav-btn');
+const modulos = document.querySelectorAll('.modulo');
+const navDashboard = document.getElementById('nav-dashboard');
+const navAdmin = document.getElementById('nav-admin');
 
 let socket = null;
 
@@ -80,10 +84,40 @@ async function validarSesion(token) {
 
 function mostrarPanelWork(usuario) {
     vistaLogin.style.display = "none";
-    vistaPanel.style.display = "block";
-    infoUsuario.textContent = `| ${usuario.rol}: ${usuario.nombre}`;
+    vistaPanel.style.display = "flex"; // Ahora es flex por nuestro layout
+    
+    // Formato de nombre: "Juan Pérez (Agente)"
+    infoUsuario.textContent = `${usuario.nombre} (${usuario.rol})`;
+
+    // LÓGICA DE PERMISOS (RBAC)
+    if (usuario.rol === "Administrador") {
+        navDashboard.style.display = "block";
+        navAdmin.style.display = "block";
+    } else if (usuario.rol === "Supervisor") {
+        navDashboard.style.display = "block";
+        navAdmin.style.display = "none";
+    } else {
+        // Agente: Solo ve el Asistente
+        navDashboard.style.display = "none";
+        navAdmin.style.display = "none";
+    }
 }
 
+navBtns.forEach(btn => {
+    btn.addEventListener('click', (e) => {
+        // 1. Quitar la clase 'activo' a todos los botones
+        navBtns.forEach(b => b.classList.remove('activo'));
+        // 2. Ponerle 'activo' al botón clickeado
+        e.target.classList.add('activo');
+        
+        // 3. Ocultar todas las secciones (módulos)
+        modulos.forEach(mod => mod.style.display = "none");
+        
+        // 4. Mostrar solo el módulo que corresponde
+        const targetId = e.target.getAttribute('data-target');
+        document.getElementById(targetId).style.display = "flex";
+    });
+});
 // --- 3. LÓGICA DEL ASISTENTE (Asegurada) ---
 
 btnIniciar.addEventListener('click', async () => {
