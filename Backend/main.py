@@ -8,7 +8,7 @@ from audio_manager import iniciar_asistente, detener_asistente, memoria_conversa
 # 2. Importamos nuestra nueva "mini-aplicación" de usuarios
 from user_routes import router as rutas_usuarios
 
-from security import verificar_token, ALGORITHM # <-- NUEVO: Traemos las llaves
+from security import verificar_token, ALGORITHM, SECRET_KEY# <-- NUEVO: Traemos las llaves
 
 app = FastAPI(title="API del Asistente BPO")
 

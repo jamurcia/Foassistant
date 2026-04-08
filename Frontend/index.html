@@ -65,14 +65,67 @@
                 </section>
 
                 <section id="modulo-admin" class="modulo" style="display: none;">
-                    <h2>Gestión de Usuarios</h2>
-                    <p>Aquí construiremos la tabla para crear/editar usuarios.</p>
+                    <div class="admin-header">
+                        <h2>Gestión de Usuarios</h2>
+                        <button id="btn-nuevo-usuario" class="btn-primario">+ Nuevo Usuario</button>
+                    </div>
+                    
+                    <div class="tabla-contenedor">
+                        <table class="tabla-admin">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Nombre</th>
+                                    <th>Correo</th>
+                                    <th>Rol</th>
+                                    <th>Estado</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-usuarios-body">
+                                </tbody>
+                        </table>
+                    </div>
                 </section>
 
             </main>
         </div>
     </div>
 
+    <div id="modal-usuario" class="modal-overlay" style="display: none;">
+        <div class="modal-content">
+            <h3 id="modal-titulo">Crear Nuevo Usuario</h3>
+            <form id="form-usuario">
+                <input type="hidden" id="form-user-id">
+                <input type="text" id="form-user-nombre" placeholder="Nombre completo" required>
+                <input type="email" id="form-user-correo" placeholder="Correo corporativo" required>
+                <input type="password" id="form-user-password" placeholder="Contraseña (Mínimo 6 chars)">
+                
+                <select id="form-user-rol" required>
+                    <option value="">Seleccionar Rol...</option>
+                    <option value="Agente">Agente</option>
+                    <option value="Supervisor">Supervisor</option>
+                    <option value="Administrador">Administrador</option>
+                </select>
+                
+                <select id="form-user-estado" required>
+                    <option value="Activo">Activo</option>
+                    <option value="Inactivo">Inactivo</option>
+                </select>
+
+                <div class="modal-acciones">
+                    <button type="button" id="btn-cancelar-modal" class="btn-secundario">Cancelar</button>
+                    <button type="submit" class="btn-primario">Guardar Cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="api_usuarios.js"></script>
     <script src="app.js"></script>
 </body>
 </html>
+
+
+
+                

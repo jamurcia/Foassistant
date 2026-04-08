@@ -8,6 +8,7 @@ from datetime import datetime, timedelta # <-- NUEVO: Para la fecha de expiraci�
 from security import verificar_token, SECRET_KEY, ALGORITHM
 import os
 from dotenv import load_dotenv
+from typing import Optional # <-- NUEVO: Para campos no obligatorios
 
 load_dotenv()
 
@@ -22,13 +23,25 @@ class UsuarioRegistro(BaseModel):
     rol: str
     estado: str = "Activo" 
 
+class UsuarioActualizar(BaseModel):
+    nombre: str
+    correo: str
+    password: Optional[str] = None # <-- Si no envían clave, no la cambiamos
+    rol: str
+    estado: str
+
 class UsuarioLogin(BaseModel): # <-- NUEVO: Solo pedimos correo y clave
     correo: str
     password: str
 
 @router.post("/registro")
-def registrar_usuario(usuario: UsuarioRegistro):
-    # Validaciones de seguridad
+# ¡NUEVO!: Añadimos el candado (Depends(verificar_token))
+def registrar_usuario(usuario: UsuarioRegistro, usuario_actual: dict = Depends(verificar_token)):
+    
+    # ¡DOBLE CANDADO! Solo un Administrador logueado puede crear a otros
+    if usuario_actual['rol'] != 'Administrador':
+        raise HTTPException(status_code=403, detail="Solo los Administradores pueden crear usuarios.")
+
     roles_permitidos = ["Agente", "Supervisor", "Administrador"]
     estados_permitidos = ["Activo", "Inactivo"]
     
@@ -38,7 +51,6 @@ def registrar_usuario(usuario: UsuarioRegistro):
     if usuario.estado not in estados_permitidos:
         return {"status": "error", "mensaje": "Estado no válido."}
 
-    # Cifrado
     salt = bcrypt.gensalt()
     hashed_password = bcrypt.hashpw(usuario.password.encode('utf-8'), salt)
 
@@ -48,7 +60,6 @@ def registrar_usuario(usuario: UsuarioRegistro):
 
     try:
         with conexion.cursor() as cursor:
-            # Actualizamos la consulta para incluir 'estado'
             sql = """
                 INSERT INTO usuarios (nombre, correo, password_hash, rol, estado) 
                 VALUES (%s, %s, %s, %s, %s)
@@ -61,12 +72,12 @@ def registrar_usuario(usuario: UsuarioRegistro):
                 usuario.estado
             ))
         conexion.commit()
-        return {"status": "success", "mensaje": f"Usuario {usuario.nombre} registrado como {usuario.estado}."}
+        return {"status": "success", "mensaje": f"Usuario {usuario.nombre} registrado correctamente."}
         
     except pymysql.err.IntegrityError as e:
         if e.args[0] == 1062:
-            return {"status": "error", "mensaje": "Ese correo ya está registrado."}
-        return {"status": "error", "mensaje": "Error de integridad."}
+            return {"status": "error", "mensaje": "Ese correo ya está registrado en el sistema."}
+        return {"status": "error", "mensaje": "Error de integridad en la BD."}
     except Exception as e:
         return {"status": "error", "mensaje": f"Ocurrió un error: {e}"}
     finally:
@@ -174,6 +185,71 @@ def obtener_perfil(usuario_actual: dict = Depends(verificar_token)):
         raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error del servidor: {e}")
+    finally:
+        conexion.close()
+
+
+@router.get("/lista")
+def obtener_todos_los_usuarios(usuario_actual: dict = Depends(verificar_token)):
+    # ¡DOBLE CANDADO DE SEGURIDAD! (RBAC)
+    if usuario_actual['rol'] != 'Administrador':
+        raise HTTPException(status_code=403, detail="Acceso denegado. Se requiere nivel de Administrador.")
+
+    conexion = obtener_conexion()
+    if not conexion:
+        raise HTTPException(status_code=500, detail="Fallo la conexión a la BD.")
+
+    try:
+        with conexion.cursor() as cursor:
+            # No enviamos los password_hashes al frontend por seguridad
+            sql = "SELECT id, nombre, correo, rol, estado FROM usuarios"
+            cursor.execute(sql)
+            usuarios_db = cursor.fetchall()
+            
+            return {"status": "success", "usuarios": usuarios_db}
+            
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error del servidor: {e}")
+    finally:
+        conexion.close()
+
+@router.put("/actualizar/{user_id}")
+def actualizar_usuario(user_id: int, usuario: UsuarioActualizar, usuario_actual: dict = Depends(verificar_token)):
+    
+    if usuario_actual['rol'] != 'Administrador':
+        raise HTTPException(status_code=403, detail="Acceso denegado.")
+
+    conexion = obtener_conexion()
+    if not conexion:
+        raise HTTPException(status_code=500, detail="Error de BD.")
+
+    try:
+        with conexion.cursor() as cursor:
+            # 1. ¿Viene con contraseña nueva o solo actualizamos textos?
+            if usuario.password and usuario.password.strip() != "":
+                # Hasheamos la nueva clave
+                salt = bcrypt.gensalt()
+                hashed_password = bcrypt.hashpw(usuario.password.encode('utf-8'), salt).decode('utf-8')
+                
+                sql = """UPDATE usuarios 
+                         SET nombre=%s, correo=%s, rol=%s, estado=%s, password_hash=%s 
+                         WHERE id=%s"""
+                cursor.execute(sql, (usuario.nombre, usuario.correo, usuario.rol, usuario.estado, hashed_password, user_id))
+            else:
+                # No enviaron clave, actualizamos el resto manteniendo su contraseña intacta
+                sql = """UPDATE usuarios 
+                         SET nombre=%s, correo=%s, rol=%s, estado=%s 
+                         WHERE id=%s"""
+                cursor.execute(sql, (usuario.nombre, usuario.correo, usuario.rol, usuario.estado, user_id))
+        
+        conexion.commit()
+        return {"status": "success", "mensaje": "Usuario actualizado correctamente."}
+        
+    except pymysql.err.IntegrityError as e:
+        if e.args[0] == 1062:
+            raise HTTPException(status_code=400, detail="Ese correo ya está en uso por otro usuario.")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
     finally:
         conexion.close()
 # @router.get("/perfil")
