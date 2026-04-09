@@ -144,3 +144,41 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
     width: 100%; padding: 10px; margin-bottom: 1rem; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;
 }
 .modal-acciones { display: flex; justify-content: flex-end; gap: 10px; margin-top: 1rem; }
+
+/* --- HERRAMIENTAS DE ADMIN (Buscador y Orden) --- */
+.admin-toolbar {
+    margin-bottom: 1rem;
+    display: flex;
+}
+
+.input-busqueda {
+    width: 100%;
+    max-width: 400px;
+    padding: 10px 15px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 1rem;
+    transition: border-color 0.3s;
+}
+
+.input-busqueda:focus {
+    border-color: var(--color-primario);
+    outline: none;
+}
+
+/* Estilos para encabezados interactivos */
+.tabla-admin th.sortable {
+    cursor: pointer;
+    transition: background 0.2s;
+    user-select: none; /* Evita que el texto se seleccione al hacer doble clic */
+}
+
+.tabla-admin th.sortable:hover {
+    background-color: #1a252f;
+}
+
+.tabla-admin th.sortable span {
+    font-size: 0.8rem;
+    opacity: 0.5;
+    margin-left: 5px;
+}

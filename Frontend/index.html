@@ -70,15 +70,19 @@
                         <button id="btn-nuevo-usuario" class="btn-primario">+ Nuevo Usuario</button>
                     </div>
                     
+                    <div class="admin-toolbar">
+                        <input type="text" id="input-buscar-usuario" placeholder="🔍 Buscar por nombre, correo, rol o estado..." class="input-busqueda">
+                    </div>
+
                     <div class="tabla-contenedor">
                         <table class="tabla-admin">
                             <thead>
                                 <tr>
-                                    <th>ID</th>
-                                    <th>Nombre</th>
-                                    <th>Correo</th>
-                                    <th>Rol</th>
-                                    <th>Estado</th>
+                                    <th data-column="id" class="sortable">ID <span>↕️</span></th>
+                                    <th data-column="nombre" class="sortable">Nombre <span>↕️</span></th>
+                                    <th data-column="correo" class="sortable">Correo <span>↕️</span></th>
+                                    <th data-column="rol" class="sortable">Rol <span>↕️</span></th>
+                                    <th data-column="estado" class="sortable">Estado <span>↕️</span></th>
                                     <th>Acciones</th>
                                 </tr>
                             </thead>

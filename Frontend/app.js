@@ -206,27 +206,43 @@ function renderizarMensajeUnico(nodo) {
 
 // --- 4. LÓGICA DEL MÓDULO DE ADMINISTRACIÓN ---
 
+// --- 4. LÓGICA DEL MÓDULO DE ADMINISTRACIÓN ---
+
 const tablaUsuariosBody = document.getElementById('tabla-usuarios-body');
 const modalUsuario = document.getElementById('modal-usuario');
 const btnNuevoUsuario = document.getElementById('btn-nuevo-usuario');
 const btnCancelarModal = document.getElementById('btn-cancelar-modal');
 const formUsuario = document.getElementById('form-usuario');
-const inputPassword = document.getElementById('form-user-password'); // Para manipularlo dinámicamente
+const inputPassword = document.getElementById('form-user-password');
 
-// Función para pintar la tabla llamando a la API
+// ¡NUEVO!: Variables globales para manejar el estado de la tabla en memoria
+let usuariosLocales = []; 
+let ordenColumna = 'id';
+let ordenAscendente = true;
+const inputBuscarUsuario = document.getElementById('input-buscar-usuario');
+const headersSortable = document.querySelectorAll('th.sortable');
+
+// 1. DESCARGA INICIAL (Solo va al servidor una vez)
 async function cargarTablaUsuarios() {
     tablaUsuariosBody.innerHTML = '<tr><td colspan="6" style="text-align:center;">Cargando usuarios...</td></tr>';
     
-    const usuarios = await ServicioUsuarios.obtenerLista();
+    // Guardamos los datos en la "memoria" del navegador
+    usuariosLocales = await ServicioUsuarios.obtenerLista();
     
+    // Ordenar por defecto por ID ascendente antes de pintar
+    ordenarDatos('id', true); 
+}
+
+// 2. FUNCIÓN DE PINTADO (Dibuja lo que le pasen)
+function renderizarTabla(datos) {
     tablaUsuariosBody.innerHTML = ''; 
     
-    if (usuarios.length === 0) {
-        tablaUsuariosBody.innerHTML = '<tr><td colspan="6" style="text-align:center;">No hay usuarios.</td></tr>';
+    if (datos.length === 0) {
+        tablaUsuariosBody.innerHTML = '<tr><td colspan="6" style="text-align:center;">No se encontraron usuarios.</td></tr>';
         return;
     }
 
-    usuarios.forEach(user => {
+    datos.forEach(user => {
         const tr = document.createElement('tr');
         tr.innerHTML = `
             <td>${user.id}</td>
@@ -246,6 +262,73 @@ async function cargarTablaUsuarios() {
         tablaUsuariosBody.appendChild(tr);
     });
 }
+
+// 3. LÓGICA DEL BUSCADOR (Filtro en tiempo real)
+inputBuscarUsuario.addEventListener('input', (e) => {
+    const termino = e.target.value.toLowerCase();
+    
+    // Filtramos la memoria buscando coincidencias en cualquier campo
+    const usuariosFiltrados = usuariosLocales.filter(user => 
+        user.nombre.toLowerCase().includes(termino) ||
+        user.correo.toLowerCase().includes(termino) ||
+        user.rol.toLowerCase().includes(termino) ||
+        user.estado.toLowerCase().includes(termino) ||
+        user.id.toString().includes(termino)
+    );
+    
+    renderizarTabla(usuariosFiltrados);
+});
+
+// 4. LÓGICA DE ORDENAMIENTO (Clic en los encabezados)
+function ordenarDatos(columna, ascendente) {
+    usuariosLocales.sort((a, b) => {
+        let valorA = a[columna];
+        let valorB = b[columna];
+
+        // Normalizamos si son textos para que mayúsculas no afecten el orden
+        if (typeof valorA === 'string') valorA = valorA.toLowerCase();
+        if (typeof valorB === 'string') valorB = valorB.toLowerCase();
+
+        if (valorA < valorB) return ascendente ? -1 : 1;
+        if (valorA > valorB) return ascendente ? 1 : -1;
+        return 0;
+    });
+
+    // Disparamos artificialmente el buscador para que pinte la tabla respetando si hay un filtro activo
+    inputBuscarUsuario.dispatchEvent(new Event('input'));
+}
+
+headersSortable.forEach(header => {
+    header.addEventListener('click', () => {
+        const columna = header.getAttribute('data-column');
+        
+        // Si clicamos la misma, invertimos el orden. Si es nueva, ascendente por defecto.
+        if (ordenColumna === columna) {
+            ordenAscendente = !ordenAscendente;
+        } else {
+            ordenColumna = columna;
+            ordenAscendente = true;
+        }
+
+        // Cambiamos visualmente las flechitas
+        headersSortable.forEach(th => th.querySelector('span').textContent = '↕️');
+        header.querySelector('span').textContent = ordenAscendente ? '⬆️' : '⬇️';
+
+        // Ejecutamos el ordenamiento
+        ordenarDatos(ordenColumna, ordenAscendente);
+    });
+});
+
+// Escuchar los clics del menú lateral (Inyección de la tabla)
+// (Este bloque ya lo tenías, asegúrate de mantenerlo)
+navBtns.forEach(btn => {
+    btn.addEventListener('click', (e) => {
+        if (e.target.getAttribute('data-target') === 'modulo-admin') {
+            cargarTablaUsuarios();
+        }
+    });
+});
+
 
 // Escuchar los clics del menú lateral (Inyección de la tabla)
 navBtns.forEach(btn => {
